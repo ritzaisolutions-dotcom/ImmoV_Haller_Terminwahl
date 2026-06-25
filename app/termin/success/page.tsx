@@ -34,7 +34,7 @@ export default function TerminSuccessPage({ searchParams }: SuccessPageProps) {
             ) : null}
             {adresse ? (
               <p>
-                <span className="font-semibold">Adresse:</span> {decodeURIComponent(adresse)}
+                <span className="font-semibold">Adresse:</span> {adresse}
               </p>
             ) : null}
           </div>

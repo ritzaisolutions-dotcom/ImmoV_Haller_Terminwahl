@@ -46,3 +46,13 @@ export function formatInseratMeta(inserat: {
 export function todayISO(): string {
   return new Date().toISOString().slice(0, 10);
 }
+
+export function formatDateTimeDE(iso: string): string {
+  return new Date(iso).toLocaleString("de-DE", {
+    day: "2-digit",
+    month: "2-digit",
+    year: "numeric",
+    hour: "2-digit",
+    minute: "2-digit",
+  });
+}

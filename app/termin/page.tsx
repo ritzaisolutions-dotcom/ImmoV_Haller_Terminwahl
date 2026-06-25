@@ -2,6 +2,7 @@ import { LpShell } from "@/components/LpShell";
 import { StateScreen } from "@/components/StateScreen";
 import { BookingForm } from "@/app/termin/BookingForm";
 import { getSupabaseAdmin, isSupabaseServerConfigured } from "@/lib/supabase/admin";
+import { filterBookableSlots } from "@/lib/slots";
 import { todayISO } from "@/lib/format";
 import { isLp1TokenExpired } from "@/lib/token";
 import type { Besichtigungsslot, Inserat, Lead } from "@/lib/types";
@@ -51,7 +52,7 @@ export default async function TerminPage({ searchParams }: TerminPageProps) {
 
   const typedLead = lead as Lead;
 
-  if (isLp1TokenExpired(typedLead.created_at)) {
+  if (isLp1TokenExpired(typedLead)) {
     return (
       <LpShell>
         <StateScreen
@@ -72,13 +73,15 @@ export default async function TerminPage({ searchParams }: TerminPageProps) {
       .limit(1)
       .maybeSingle();
 
-    if (bookedSlot) {
-      return (
-        <LpShell>
-          <StateScreen variant="already_booked" slot={bookedSlot as Besichtigungsslot} />
-        </LpShell>
-      );
-    }
+    return (
+      <LpShell>
+        <StateScreen
+          variant="already_booked"
+          slot={bookedSlot as Besichtigungsslot | undefined}
+          terminGebuchtAt={typedLead.termin_gebucht_at}
+        />
+      </LpShell>
+    );
   }
 
   const { data: inserat, error: inseratError } = await supabase
@@ -91,12 +94,23 @@ export default async function TerminPage({ searchParams }: TerminPageProps) {
     throw new Error("Inserat konnte nicht geladen werden.");
   }
 
+  const { data: buchungsfenster } = await supabase
+    .from("buchungsfenster")
+    .select("vorlaufzeit_stunden")
+    .eq("inserat_id", inserat.id)
+    .eq("aktiv", true)
+    .order("created_at", { ascending: false })
+    .limit(1)
+    .maybeSingle();
+
+  const vorlaufzeit = buchungsfenster?.vorlaufzeit_stunden ?? 2;
+
   const { data: slots, error: slotsError } = await supabase
     .from("besichtigungsslots")
     .select("*")
     .eq("inserat_id", inserat.id)
-    .eq("slot_status", "frei")
     .gte("datum", todayISO())
+    .in("slot_status", ["frei", "reserviert"])
     .order("datum", { ascending: true })
     .order("uhrzeit", { ascending: true });
 
@@ -104,8 +118,9 @@ export default async function TerminPage({ searchParams }: TerminPageProps) {
     throw new Error("Termine konnten nicht geladen werden.");
   }
 
-  const availableSlots = ((slots as Besichtigungsslot[]) ?? []).filter(
-    (s) => s.belegt < s.kapazitaet,
+  const availableSlots = filterBookableSlots(
+    (slots as Besichtigungsslot[]) ?? [],
+    vorlaufzeit,
   );
 
   return (

@@ -4,14 +4,21 @@ const N8N_BASE =
   "https://n8n.ritz-ai.solutions";
 
 export type TerminGebuchtPayload = {
+  /** WF2 loads lead by lp1_token per SYSTEM_ARCHITEKTUR_V2 §9 */
+  lp1Token: string;
   leadUuid: string;
   slotId: string;
   name: string;
   email: string;
   telefon: string;
+  /** IS24 inserat id (text) */
   inseratId: string;
+  /** Supabase inserate.id (uuid) for staff pool / calendar */
+  inseratUuid: string;
   datum: string;
   uhrzeit: string;
+  /** LP1 already persisted slot+lead; WF2 should notify/calendar only */
+  persistedByLp1: true;
 };
 
 export async function notifyTerminGebucht(

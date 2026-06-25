@@ -2,7 +2,9 @@
 
 Lead-facing booking landing page for Haller Immobilienberatung GmbH.
 
-**Route:** `/termin?t={lp1_token}`
+**Route:** `/termin?t={lp1_token}` (nicht `uuid`)
+
+Token-Ablauf: 72h ab `lp1_token_issued_at` (Fallback `created_at`).
 
 ## Setup
 
@@ -46,9 +48,11 @@ On successful booking, server action POSTs to:
 
 `POST {N8N_WEBHOOK_BASE}/webhook/termin-gebucht`
 
-Body: `{ leadUuid, slotId, name, email, telefon, inseratId, datum, uhrzeit }`
+Body includes `lp1Token`, `leadUuid`, `slotId`, `inseratId` (IS24), `inseratUuid`, `persistedByLp1: true`.
 
-LP1 writes slot + lead updates in Supabase; WF2 should handle calendar + messaging only.
+**Architecture note:** LP1 writes slot + lead in Supabase before calling WF2. WF2 must **not** repeat those updates (only calendar, IS24/Telegram confirmation, staff pool). See `SYSTEM_ARCHITEKTUR_V2.md` §9 vs `CURSOR_PROMPT_LP1_TERMINBUCHUNG.md` — LP1 owns persistence.
+
+Slot source: pre-created `besichtigungsslots` (Option A). `buchungsfenster.vorlaufzeit_stunden` filters how soon slots can be booked. Arch §17.2 Buchungsfenster dynamic generation is deferred.
 
 ## Stack
 

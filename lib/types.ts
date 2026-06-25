@@ -11,6 +11,7 @@ export type Lead = {
   id: string;
   uuid: string;
   lp1_token: string | null;
+  lp1_token_issued_at: string | null;
   name: string;
   email: string;
   telefon: string;

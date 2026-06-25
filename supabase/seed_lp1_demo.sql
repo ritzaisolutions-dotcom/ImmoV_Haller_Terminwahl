@@ -5,6 +5,8 @@
 insert into public.leads (
   uuid,
   lp1_token,
+  lp1_token_issued_at,
+  lead_source,
   name,
   email,
   telefon,
@@ -16,6 +18,8 @@ insert into public.leads (
 select
   gen_random_uuid()::text,
   'demo-lp1-token-haller-2026',
+  now(),
+  'manual',
   'Demo Interessent',
   'demo.interessent@example.de',
   '+49 170 1112233',
